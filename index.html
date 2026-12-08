@@ -24,8 +24,9 @@
     .form-field { display:flex; flex-direction:column; gap:6px; }
     .form-field.full { grid-column:1 / -1; }
     .form-field label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#5e7392; }
-    .form-field input, .form-field select { padding:12px 16px; border:1.5px solid #d4e0f0; border-radius:14px; font-size:14.5px; background:#f9fcff; outline:none; color:#1e2f4e; transition:0.2s; }
-    .form-field input:focus, .form-field select:focus { border-color:#3a6ea5; background:#fff; box-shadow:0 0 0 3px rgba(58,110,165,0.12); }
+    .form-field input, .form-field select, .form-field textarea { padding:12px 16px; border:1.5px solid #d4e0f0; border-radius:14px; font-size:14.5px; background:#f9fcff; outline:none; color:#1e2f4e; transition:0.2s; }
+    .form-field textarea { resize:vertical; min-height:100px; }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color:#3a6ea5; background:#fff; box-shadow:0 0 0 3px rgba(58,110,165,0.12); }
     .form-field input.pin-input { letter-spacing:6px; text-transform:uppercase; font-weight:700; font-family:'Courier New',monospace; }
     .form-field .pin-row { display:flex; gap:8px; }
     .form-field .pin-row input { flex:1; }
@@ -67,7 +68,7 @@
     .toast.success { background:#1e8449; }
 
     .modal-backdrop { position:fixed; inset:0; background:rgba(10,25,45,0.55); display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
-    .modal { background:#fff; border-radius:24px; padding:30px 28px; max-width:440px; width:100%; text-align:center; box-shadow:0 25px 60px -20px rgba(0,20,50,0.5); }
+    .modal { background:#fff; border-radius:24px; padding:30px 28px; max-width:520px; width:100%; text-align:center; box-shadow:0 25px 60px -20px rgba(0,20,50,0.5); }
     .modal h3 { font-size:20px; margin-bottom:10px; color:#1e2f4e; }
     .modal p { font-size:14.5px; color:#5b6f8c; margin-bottom:22px; line-height:1.5; }
     .modal .buttons { display:flex; gap:12px; justify-content:center; }
@@ -93,7 +94,31 @@
     .announcement-body { font-size:14px; color:#33425e; line-height:1.55; margin-bottom:8px; }
     .announcement-meta { font-size:12px; color:#8aa4c1; display:flex; gap:12px; flex-wrap:wrap; }
 
-    @media (max-width:720px) { .form-grid, .profile-grid { grid-template-columns:1fr; } }
+    /* Directory styles */
+    .directory-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .directory-tab { padding:8px 20px; border-radius:24px; border:1.5px solid #d4e0f0; background:#f9fcff; color:#5e7392; font-weight:600; font-size:13.5px; cursor:pointer; transition:0.2s; }
+    .directory-tab.active { background:#1e3a5f; color:#fff; border-color:#1e3a5f; }
+    .directory-tab:hover:not(.active) { background:#eef4fc; }
+
+    .person-list { display:flex; flex-direction:column; gap:8px; }
+    .person-row { display:flex; align-items:center; gap:12px; padding:12px 16px; background:#f6faff; border:1px solid #e2ebf5; border-radius:14px; cursor:pointer; transition:0.18s; }
+    .person-row:hover { background:#eef4fc; border-color:#b8cde3; transform:translateX(3px); }
+    .person-avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#1e3a5f,#2b4b77); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; flex-shrink:0; }
+    .person-avatar.student { background:linear-gradient(135deg,#2b7de9,#1a5cb8); }
+    .person-avatar.lecturer { background:linear-gradient(135deg,#6c5ce7,#4a3bb5); }
+    .person-avatar.admin { background:linear-gradient(135deg,#e67e22,#b35f0a); }
+    .person-info { flex:1; min-width:0; }
+    .person-info .pname { font-weight:600; font-size:14.5px; color:#1e2f4e; }
+    .person-info .pid { font-size:12px; color:#6e86a5; font-family:'Courier New',monospace; }
+    .person-row .fa-chevron-right { color:#b8cde3; font-size:13px; }
+
+    /* Modal detail grid */
+    .modal .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin-bottom:18px; }
+    .modal .detail-item { background:#f6faff; border:1px solid #e2ebf5; border-radius:12px; padding:10px 14px; }
+    .modal .detail-item .dlbl { font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; color:#6e86a5; font-weight:700; margin-bottom:2px; }
+    .modal .detail-item .dval { font-size:13.5px; color:#1e2f4e; font-weight:600; word-break:break-word; }
+
+    @media (max-width:720px) { .form-grid, .profile-grid, .modal .detail-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -200,6 +225,8 @@
   <!-- DASHBOARD -->
   <div id="dashboardView" class="hidden">
     <div id="pinRememberBox" class="hidden"></div>
+
+    <!-- Staff profile summary -->
     <div class="card">
       <h2><i class="fas fa-id-badge"></i> Welcome, <span id="dashName"></span></h2>
       <p class="hint">Your registered credentials.</p>
@@ -215,9 +242,65 @@
         <div class="profile-item"><div class="lbl">Registered</div><div class="val" id="dashCreated"></div></div>
       </div>
     </div>
+
+    <!-- PUBLISH ANNOUNCEMENT -->
+    <div class="card">
+      <h2><i class="fas fa-bullhorn"></i> Publish Information / Announcement</h2>
+      <p class="hint">Write the information below, choose the type and the necessity level, then publish.</p>
+
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>Title</label>
+          <input type="text" id="annTitle" placeholder="e.g. Schedule change for Friday" />
+        </div>
+        <div class="form-field">
+          <label>Type</label>
+          <select id="annType">
+            <option value="announcement">Announcement</option>
+            <option value="notification">Notification</option>
+            <option value="request">Request</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Necessity / Priority</label>
+          <select id="annPriority">
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Information / Message</label>
+          <textarea id="annBody" placeholder="Write the information you want to publish…"></textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" id="publishBtn"><i class="fas fa-paper-plane"></i> Publish</button>
+      </div>
+      <div class="error-msg" id="annError"></div>
+    </div>
+
+    <!-- DIRECTORY OF PEOPLE -->
+    <div class="card">
+      <h2><i class="fas fa-address-book"></i> College Directory</h2>
+      <p class="hint">Click any person to view their registered details on file.</p>
+
+      <div class="directory-tabs" id="directoryTabs">
+        <button class="directory-tab active" data-cat="student">Students</button>
+        <button class="directory-tab" data-cat="lecturer">Lecturers</button>
+        <button class="directory-tab" data-cat="admin">Admin</button>
+        <button class="directory-tab" data-cat="staff">Other Staff</button>
+      </div>
+
+      <div id="directoryList" class="person-list"></div>
+      <div id="directoryEmpty" class="hidden" style="text-align:center;padding:18px;color:#8aa4c1;font-style:italic;font-size:13.5px;">No records in this category.</div>
+    </div>
   </div>
 </div>
 
+<!-- Confirm Registration Modal -->
 <div id="confirmModal" class="modal-backdrop hidden">
   <div class="modal">
     <h3><i class="fas fa-circle-question" style="color:#3a6ea5;"></i> Confirm Registration</h3>
@@ -229,12 +312,24 @@
   </div>
 </div>
 
+<!-- Welcome Modal -->
 <div id="welcomeModal" class="modal-backdrop hidden">
   <div class="modal">
     <div style="font-size:44px; margin-bottom:10px;">🎉</div>
     <h3>Welcome, <span id="welcomeName"></span>!</h3>
     <p>Your registration is complete. Log in below with your name and staff ID.</p>
     <div class="buttons"><button class="btn" id="welcomeContinue">Continue to Login</button></div>
+  </div>
+</div>
+
+<!-- Person Detail Modal -->
+<div id="personModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 id="personModalTitle"><i class="fas fa-user"></i> Registered Details</h3>
+    <div id="personModalBody" class="detail-grid"></div>
+    <div class="buttons">
+      <button class="btn secondary" id="personModalClose"><i class="fas fa-xmark"></i> Close</button>
+    </div>
   </div>
 </div>
 
@@ -277,9 +372,23 @@ const welcomeModal = document.getElementById('welcomeModal'), welcomeName = docu
 const pinRememberBox = document.getElementById('pinRememberBox');
 const toast = document.getElementById('toast');
 
+const annTitle = document.getElementById('annTitle'), annType = document.getElementById('annType');
+const annPriority = document.getElementById('annPriority'), annBody = document.getElementById('annBody');
+const publishBtn = document.getElementById('publishBtn'), annError = document.getElementById('annError');
+
+const directoryTabs = document.getElementById('directoryTabs');
+const directoryList = document.getElementById('directoryList');
+const directoryEmpty = document.getElementById('directoryEmpty');
+
+const personModal = document.getElementById('personModal'), personModalTitle = document.getElementById('personModalTitle');
+const personModalBody = document.getElementById('personModalBody'), personModalClose = document.getElementById('personModalClose');
+
 let currentStaff = null;
 let pendingRegistration = null;
+// NEW: holds credentials so login pre-fill survives the consumed pendingRegistration
+let justRegisteredCredentials = null;
 let currentRegistrarPin = null;
+let currentDirectoryCategory = 'student';
 
 function showToast(msg, type='info') {
   toast.textContent = msg;
@@ -289,13 +398,28 @@ function showToast(msg, type='info') {
 }
 function esc(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtDateTime(iso) { if (!iso) return '—'; const d = new Date(iso); return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) + ' · ' + d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function fmtDateOnly(iso) {
+  if (!iso) return '—';
+  try { const d = new Date(iso); return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }); }
+  catch { return '—'; }
+}
+function initials(name) { if (!name) return '?'; const parts = String(name).trim().split(/\s+/); return ((parts[0]?.[0]||'') + (parts[1]?.[0]||'')).toUpperCase() || '?'; }
 
 function switchView(view) {
   registerView.classList.add('hidden'); loginView.classList.add('hidden'); dashboardView.classList.add('hidden');
   announcementsWrap.classList.add('hidden');
   topbarActions.innerHTML = '';
   if (view === 'register') registerView.classList.remove('hidden');
-  else if (view === 'login') loginView.classList.remove('hidden');
+  else if (view === 'login') {
+    loginView.classList.remove('hidden');
+    // Pre-fill login fields with the just-registered credentials, if any
+    if (justRegisteredCredentials) {
+      loginName.value = justRegisteredCredentials.name;
+      loginId.value = justRegisteredCredentials.id;
+      // Keep them so a user who navigates back and forth still sees them,
+      // but clear after first successful login attempt (handled in loginBtn).
+    }
+  }
   else if (view === 'dashboard') {
     dashboardView.classList.remove('hidden');
     announcementsWrap.classList.remove('hidden');
@@ -305,25 +429,23 @@ function switchView(view) {
     btn.onclick = logout;
     topbarActions.appendChild(btn);
     loadAnnouncements();
+    loadDirectory(currentDirectoryCategory);
   }
 }
 
-// Show / hide PIN section based on Role selection
+// ==================== PIN GENERATION ====================
 regRole.addEventListener('change', () => {
   const isReg = regRole.value === 'Registrar';
   registrarPinWrap.classList.toggle('hidden', !isReg);
   if (!isReg) { regPin.value = ''; currentRegistrarPin = null; }
 });
 
-// Generate PIN (client-side first so the user sees it immediately,
-// then verify uniqueness via server RPC)
 generatePinBtn.addEventListener('click', async () => {
   generatePinBtn.disabled = true;
   generatePinBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> …';
   try {
     const { data, error } = await supabase.rpc('generate_registrar_pin');
     if (error) throw error;
-    // RPC returns a single text value (PostgREST may wrap it as string or {generate_registrar_pin: '...'})
     let pin = typeof data === 'string' ? data : (data?.generate_registrar_pin || data);
     pin = String(pin).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
     if (pin.length !== 7) throw new Error('PIN generation returned an unexpected value.');
@@ -331,7 +453,6 @@ generatePinBtn.addEventListener('click', async () => {
     currentRegistrarPin = pin;
     showToast('PIN generated. Copy it and keep it safe.', 'success');
   } catch (err) {
-    // Fallback: generate client-side. The server will verify uniqueness at registration.
     const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let pin = '';
     for (let i=0;i<7;i++) pin += alphabet[Math.floor(Math.random()*alphabet.length)];
@@ -350,7 +471,7 @@ copyPinBtn.addEventListener('click', async () => {
   catch { showToast('Copy failed — select and copy manually.', 'error'); }
 });
 
-// REGISTRATION
+// ==================== REGISTRATION ====================
 registerBtn.addEventListener('click', () => {
   regError.textContent = '';
   const name = regName.value.trim(), id = regId.value.trim();
@@ -369,24 +490,70 @@ registerBtn.addEventListener('click', () => {
   confirmModal.classList.remove('hidden');
 });
 
-confirmNo.addEventListener('click', () => { confirmModal.classList.add('hidden'); pendingRegistration = null; });
+confirmNo.addEventListener('click', () => {
+  confirmModal.classList.add('hidden');
+  pendingRegistration = null;
+  // Make sure the main button is always restored
+  registerBtn.disabled = false;
+  registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
+});
 
 confirmYes.addEventListener('click', async () => {
   confirmModal.classList.add('hidden');
-  if (!pendingRegistration) return;
+
+  // GUARD: if nothing pending, restore UI and bail instead of freezing
+  if (!pendingRegistration) {
+    showToast('Nothing to register — please fill the form again.', 'error');
+    registerBtn.disabled = false;
+    registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
+    return;
+  }
+
+  // Snapshot the payload so a later clear can't affect the in-flight call
+  const payload = pendingRegistration;
+  pendingRegistration = null; // consume it
+
   registerBtn.disabled = true;
   registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering…';
+  regError.textContent = '';
+
   try {
-    const { data, error } = await supabase.rpc('register_staff', pendingRegistration);
-    if (error) throw error;
+    // Race the RPC against a timeout so the UI can never hang forever
+    const timeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Request timed out. Check your connection and try again.')), 20000)
+    );
+    const rpcCall = supabase.rpc('register_staff', payload);
+
+    const { data, error } = await Promise.race([rpcCall, timeout]);
+
+    if (error) {
+      console.error('register_staff RPC error:', error);
+      throw new Error(error.message || 'Registration failed (RPC error).');
+    }
+
     const result = Array.isArray(data) ? data[0] : data;
-    if (!result || !result.success) { regError.textContent = result?.message || 'Registration failed.'; return; }
-    welcomeName.textContent = pendingRegistration.p_full_name;
+    if (!result) throw new Error('Registration returned no result.');
+    if (result.success === false) throw new Error(result.message || 'Registration failed.');
+
+    // NEW: store credentials immediately so the login form can be pre-filled.
+    justRegisteredCredentials = {
+      name: payload.p_full_name,
+      id: payload.p_staff_id,
+      role: payload.p_role,
+      registrarPin: payload.p_registrar_pin || null
+    };
+
+    welcomeName.textContent = payload.p_full_name;
     welcomeModal.classList.remove('hidden');
+    showToast('Registration successful!', 'success');
   } catch (err) {
-    console.error(err);
-    regError.textContent = err.message || 'Registration failed.';
+    console.error('Registration error:', err);
+    regError.textContent = err.message || 'Registration failed. Please try again.';
+    showToast(err.message || 'Registration failed.', 'error');
+    // Clear any stale pre-fill so the login form isn't misleading
+    justRegisteredCredentials = null;
   } finally {
+    // ALWAYS restore the button — this is what prevents the freeze
     registerBtn.disabled = false;
     registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
   }
@@ -394,23 +561,31 @@ confirmYes.addEventListener('click', async () => {
 
 welcomeContinue.addEventListener('click', () => {
   welcomeModal.classList.add('hidden');
-  // If this was a registrar registration, show the PIN prominently in the dashboard
-  if (pendingRegistration && pendingRegistration.p_role === 'Registrar' && pendingRegistration.p_registrar_pin) {
-    currentRegistrarPin = pendingRegistration.p_registrar_pin;
-    loginName.value = pendingRegistration.p_full_name;
-    loginId.value = pendingRegistration.p_staff_id;
-    pendingRegistration = null;
-    switchView('login');
-    // The PIN box will show once they log in
-  } else {
-    loginName.value = pendingRegistration.p_full_name;
-    loginId.value = pendingRegistration.p_staff_id;
-    pendingRegistration = null;
-    switchView('login');
+
+  // NEW: pre-fill login using the snapshot we saved at registration time.
+  // This works even though pendingRegistration was consumed during the RPC call.
+  if (justRegisteredCredentials) {
+    loginName.value = justRegisteredCredentials.name;
+    loginId.value = justRegisteredCredentials.id;
+
+    // If this was a Registrar, keep the PIN ready to show on the dashboard after login
+    if (justRegisteredCredentials.registrarPin &&
+        (justRegisteredCredentials.role || '').toLowerCase() === 'registrar') {
+      currentRegistrarPin = justRegisteredCredentials.registrarPin;
+    }
   }
+
+  // Clear any leftover form-side pending state
+  pendingRegistration = null;
+
+  // Show login view; switchView itself also applies the pre-fill as a safety net
+  switchView('login');
+
+  // Focus the login button so the user can press Enter right away
+  setTimeout(() => { loginBtn.focus(); }, 50);
 });
 
-// LOGIN
+// ==================== LOGIN ====================
 loginBtn.addEventListener('click', async () => {
   loginError.textContent = '';
   const name = loginName.value.trim(), id = loginId.value.trim();
@@ -422,6 +597,8 @@ loginBtn.addEventListener('click', async () => {
     if (error) throw error;
     if (!data || data.length === 0) { loginError.textContent = 'No staff found with that name and ID.'; return; }
     currentStaff = data[0];
+    // Successful login — the pre-fill snapshot has served its purpose
+    justRegisteredCredentials = null;
     try { await supabase.rpc('log_staff_login', { p_staff_id: currentStaff.staff_id, p_user_agent: navigator.userAgent.substring(0,200) }); } catch (logErr) { console.warn('Log failed:', logErr); }
     showDashboard();
   } catch (err) {
@@ -444,7 +621,6 @@ function showDashboard() {
   dashNin.textContent = currentStaff.nin || '—';
   dashCreated.textContent = fmtDateTime(currentStaff.created_at);
 
-  // Show the registrar PIN panel if this user just registered as a registrar
   if (currentRegistrarPin && (currentStaff.role || '').toLowerCase() === 'registrar') {
     pinRememberBox.innerHTML = `
       <div class="pin-display-box">
@@ -463,7 +639,6 @@ function showDashboard() {
       try { await navigator.clipboard.writeText(currentRegistrarPin); showToast('PIN copied.', 'success'); }
       catch { showToast('Copy failed — select and copy manually.', 'error'); }
     });
-    // Clear from memory after showing — do not keep it around
     currentRegistrarPin = null;
   } else {
     pinRememberBox.classList.add('hidden');
@@ -475,12 +650,13 @@ function showDashboard() {
 
 function logout() {
   currentStaff = null;
-  loginName.value = ''; loginId.value = '';
+  // Keep justRegisteredCredentials so the login form stays pre-filled if they log right back in
+  loginError.textContent = '';
   switchView('login');
   showToast('Logged out.', 'info');
 }
 
-// ANNOUNCEMENTS
+// ==================== ANNOUNCEMENTS (READ) ====================
 async function loadAnnouncements() {
   try {
     const { data, error } = await supabase.rpc('get_announcements_for_audience', { p_audience: 'staff' });
@@ -511,6 +687,233 @@ async function loadAnnouncements() {
   }
 }
 
+// ==================== PUBLISH ANNOUNCEMENT ====================
+publishBtn.addEventListener('click', async () => {
+  annError.textContent = '';
+  const title = annTitle.value.trim();
+  const body = annBody.value.trim();
+  const type = annType.value;
+  const priority = annPriority.value;
+
+  if (!title) { annError.textContent = 'Please enter a title.'; return; }
+  if (!body) { annError.textContent = 'Please write the information you want to publish.'; return; }
+
+  publishBtn.disabled = true;
+  publishBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing…';
+
+  try {
+    const { data, error } = await supabase.rpc('create_announcement', {
+      p_title: title,
+      p_body: body,
+      p_type: type,
+      p_priority: priority,
+      p_audience: 'staff',
+      p_created_by: currentStaff ? currentStaff.full_name : 'Staff'
+    });
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (result && result.success === false) {
+      annError.textContent = result.message || 'Could not publish.';
+      return;
+    }
+    showToast('Information published successfully.', 'success');
+    annTitle.value = ''; annBody.value = '';
+    annType.value = 'announcement';
+    annPriority.value = 'normal';
+    loadAnnouncements();
+  } catch (err) {
+    console.error('Publish error:', err);
+    // Graceful fallback: if the RPC is missing, try direct table insert
+    try {
+      const { error: insErr } = await supabase.from('announcements').insert([{
+        title, body, type, priority, audience: 'staff',
+        created_by: currentStaff ? currentStaff.full_name : 'Staff'
+      }]);
+      if (insErr) throw insErr;
+      showToast('Information published successfully.', 'success');
+      annTitle.value = ''; annBody.value = '';
+      loadAnnouncements();
+    } catch (fallbackErr) {
+      annError.textContent = err.message || 'Publishing failed. Please try again.';
+    }
+  } finally {
+    publishBtn.disabled = false;
+    publishBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Publish';
+  }
+});
+
+// ==================== DIRECTORY ====================
+function buildPersonRow(category, item) {
+  let displayName = '', idVal = '', avatarClass = '';
+  if (category === 'student') {
+    displayName = item.full_name || item.student_name || 'Unnamed Student';
+    idVal = item.student_id || item.id_number || item.matric_number || '—';
+    avatarClass = 'student';
+  } else if (category === 'lecturer') {
+    displayName = item.full_name || item.lecturer_name || 'Unnamed Lecturer';
+    idVal = item.lecturer_id || item.staff_id || item.id_number || '—';
+    avatarClass = 'lecturer';
+  } else if (category === 'admin') {
+    displayName = item.full_name || item.admin_name || 'Unnamed Admin';
+    idVal = item.admin_id || item.staff_id || item.id_number || '—';
+    avatarClass = 'admin';
+  } else {
+    displayName = item.full_name || 'Unnamed Staff';
+    idVal = item.staff_id || item.id_number || '—';
+    avatarClass = '';
+  }
+
+  const row = document.createElement('div');
+  row.className = 'person-row';
+  row.innerHTML = `
+    <div class="person-avatar ${avatarClass}">${esc(initials(displayName))}</div>
+    <div class="person-info">
+      <div class="pname">${esc(displayName)}</div>
+      <div class="pid">${esc(idVal)}</div>
+    </div>
+    <i class="fas fa-chevron-right"></i>
+  `;
+  row.addEventListener('click', () => openPersonModal(category, item, displayName, idVal));
+  return row;
+}
+
+function openPersonModal(category, item, displayName, idVal) {
+  const labelMap = {
+    student: 'Student',
+    lecturer: 'Lecturer',
+    admin: 'Administrator',
+    staff: 'Staff Member'
+  };
+  personModalTitle.innerHTML = `<i class="fas fa-user-circle"></i> ${esc(labelMap[category] || 'Person')} — ${esc(displayName)}`;
+
+  const fields = [];
+  fields.push(['Full Name', displayName]);
+  if (category === 'student') {
+    fields.push(['Student ID', item.student_id || item.id_number || item.matric_number || '—']);
+    fields.push(['Matric Number', item.matric_number || item.student_id || '—']);
+    fields.push(['Programme', item.programme || item.course || item.department || '—']);
+    fields.push(['Level', item.level || item.year || '—']);
+    fields.push(['Email', item.email || '—']);
+    fields.push(['Phone', item.phone || '—']);
+    fields.push(['National ID', item.national_id || '—']);
+    fields.push(['NIN', item.nin || '—']);
+    fields.push(['Date of Birth', item.date_of_birth ? fmtDateOnly(item.date_of_birth) : '—']);
+    fields.push(['Address', item.address || '—']);
+    fields.push(['Guardian Name', item.guardian_name || '—']);
+    fields.push(['Guardian Phone', item.guardian_phone || '—']);
+    fields.push(['Enrolled', item.created_at ? fmtDateOnly(item.created_at) : '—']);
+  } else if (category === 'lecturer') {
+    fields.push(['Lecturer ID', item.lecturer_id || item.staff_id || item.id_number || '—']);
+    fields.push(['Department', item.department || '—']);
+    fields.push(['Rank', item.rank || item.title || '—']);
+    fields.push(['Email', item.email || '—']);
+    fields.push(['Phone', item.phone || '—']);
+    fields.push(['National ID', item.national_id || '—']);
+    fields.push(['NIN', item.nin || '—']);
+    fields.push(['Specialisation', item.specialisation || item.specialty || '—']);
+    fields.push(['Office', item.office || '—']);
+    fields.push(['Joined', item.created_at ? fmtDateOnly(item.created_at) : '—']);
+  } else if (category === 'admin') {
+    fields.push(['Admin ID', item.admin_id || item.staff_id || item.id_number || '—']);
+    fields.push(['Department', item.department || '—']);
+    fields.push(['Role', item.role || '—']);
+    fields.push(['Email', item.email || '—']);
+    fields.push(['Phone', item.phone || '—']);
+    fields.push(['National ID', item.national_id || '—']);
+    fields.push(['NIN', item.nin || '—']);
+    fields.push(['Office', item.office || '—']);
+    fields.push(['Joined', item.created_at ? fmtDateOnly(item.created_at) : '—']);
+  } else {
+    fields.push(['Staff ID', item.staff_id || item.id_number || '—']);
+    fields.push(['Department', item.department || '—']);
+    fields.push(['Role', item.role || '—']);
+    fields.push(['Email', item.email || '—']);
+    fields.push(['Phone', item.phone || '—']);
+    fields.push(['National ID', item.national_id || '—']);
+    fields.push(['NIN', item.nin || '—']);
+    fields.push(['Registered', item.created_at ? fmtDateOnly(item.created_at) : '—']);
+  }
+
+  personModalBody.innerHTML = fields.map(([lbl, val]) => `
+    <div class="detail-item">
+      <div class="dlbl">${esc(lbl)}</div>
+      <div class="dval">${esc(val || '—')}</div>
+    </div>
+  `).join('');
+
+  personModal.classList.remove('hidden');
+}
+
+personModalClose.addEventListener('click', () => personModal.classList.add('hidden'));
+personModal.addEventListener('click', (e) => { if (e.target === personModal) personModal.classList.add('hidden'); });
+
+async function loadDirectory(category) {
+  currentDirectoryCategory = category;
+  directoryList.innerHTML = '<div style="text-align:center;padding:20px;color:#8aa4c1;font-size:13px;"><i class="fas fa-spinner fa-spin"></i> Loading…</div>';
+  directoryEmpty.classList.add('hidden');
+
+  try {
+    let data = null;
+
+    if (category === 'student') {
+      const res = await supabase.from('students').select('*').limit(500);
+      if (res.error) throw res.error;
+      data = res.data;
+    } else if (category === 'lecturer') {
+      const res = await supabase.from('lecturers').select('*').limit(500);
+      if (res.error) throw res.error;
+      data = res.data;
+    } else if (category === 'admin') {
+      // Try admin table first, then fall back to staff filtered by role
+      let res = await supabase.from('admins').select('*').limit(500);
+      if (res.error) {
+        res = await supabase.from('staff').select('*').limit(500);
+        if (!res.error) data = (res.data || []).filter(s => {
+          const r = (s.role || '').toLowerCase();
+          return r.includes('admin') || r.includes('registrar') || r.includes('finance') || r.includes('it');
+        });
+      } else {
+        data = res.data;
+      }
+    } else {
+      // Other staff: try staff table excluding admin-like roles; fall back to any staff
+      const res = await supabase.from('staff').select('*').limit(500);
+      if (res.error) throw res.error;
+      const staffList = res.data || [];
+      data = staffList.filter(s => {
+        const r = (s.role || '').toLowerCase();
+        return !(r.includes('admin') || r.includes('registrar') || r.includes('finance') || r.includes('it'));
+      });
+      if (data.length === 0) data = staffList;
+    }
+
+    if (!data || data.length === 0) {
+      directoryList.innerHTML = '';
+      directoryEmpty.classList.remove('hidden');
+      return;
+    }
+
+    directoryList.innerHTML = '';
+    data.forEach(item => {
+      directoryList.appendChild(buildPersonRow(category, item));
+    });
+  } catch (err) {
+    console.error('Directory load error:', err);
+    directoryList.innerHTML = '';
+    directoryEmpty.classList.remove('hidden');
+    directoryEmpty.textContent = 'Could not load records for this category.';
+  }
+}
+
+directoryTabs.addEventListener('click', (e) => {
+  const tab = e.target.closest('.directory-tab');
+  if (!tab) return;
+  directoryTabs.querySelectorAll('.directory-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  loadDirectory(tab.dataset.cat);
+});
+
+// ==================== NAV ====================
 goToLogin.addEventListener('click', e => { e.preventDefault(); switchView('login'); });
 goToRegister.addEventListener('click', e => { e.preventDefault(); switchView('register'); });
 
