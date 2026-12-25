@@ -94,7 +94,6 @@
     .announcement-body { font-size:14px; color:#33425e; line-height:1.55; margin-bottom:8px; }
     .announcement-meta { font-size:12px; color:#8aa4c1; display:flex; gap:12px; flex-wrap:wrap; }
 
-    /* Directory styles */
     .directory-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
     .directory-tab { padding:8px 20px; border-radius:24px; border:1.5px solid #d4e0f0; background:#f9fcff; color:#5e7392; font-weight:600; font-size:13.5px; cursor:pointer; transition:0.2s; }
     .directory-tab.active { background:#1e3a5f; color:#fff; border-color:#1e3a5f; }
@@ -112,11 +111,23 @@
     .person-info .pid { font-size:12px; color:#6e86a5; font-family:'Courier New',monospace; }
     .person-row .fa-chevron-right { color:#b8cde3; font-size:13px; }
 
-    /* Modal detail grid */
     .modal .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin-bottom:18px; }
     .modal .detail-item { background:#f6faff; border:1px solid #e2ebf5; border-radius:12px; padding:10px 14px; }
     .modal .detail-item .dlbl { font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; color:#6e86a5; font-weight:700; margin-bottom:2px; }
     .modal .detail-item .dval { font-size:13.5px; color:#1e2f4e; font-weight:600; word-break:break-word; }
+
+    /* Grades table styles (mirrors admin dashboard) */
+    .grades-table-wrap { overflow-x:auto; }
+    .grades-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .grades-table thead th { background:#f6faff; text-align:left; padding:10px 13px; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; color:#5e7392; font-weight:700; border-bottom:1px solid #e2ebf5; }
+    .grades-table tbody td { padding:10px 13px; border-bottom:1px solid #f0f4fa; color:#33425e; }
+    .grades-table tbody tr:last-child td { border-bottom:none; }
+    .grades-table tbody tr:hover { background:#f7fbff; }
+    .grades-table .pill { display:inline-block; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:0.3px; text-transform:uppercase; }
+    .grades-table .pill.green { background:#e0f7e9; color:#1e8449; }
+    .grades-table .pill.orange { background:#fff1d8; color:#b26b00; }
+    .grades-table .pill.red { background:#ffe3e3; color:#c0392b; }
+    .grades-table .empty-row { text-align:center; color:#9bb1cc; padding:30px 14px; font-style:italic; font-size:12.5px; }
 
     @media (max-width:720px) { .form-grid, .profile-grid, .modal .detail-grid { grid-template-columns:1fr; } }
   </style>
@@ -175,7 +186,6 @@
       <div class="form-field"><label>NIN Number</label><input type="text" id="regNin" placeholder="NIN-XXXXXXXXX" /></div>
     </div>
 
-    <!-- Registrar PIN section (shown only when Role = Registrar) -->
     <div id="registrarPinWrap" class="hidden" style="margin-top:16px;">
       <div class="form-field full" style="display:flex; flex-direction:column; gap:6px;">
         <label>Registrar Action PIN (7 characters)</label>
@@ -226,7 +236,6 @@
   <div id="dashboardView" class="hidden">
     <div id="pinRememberBox" class="hidden"></div>
 
-    <!-- Staff profile summary -->
     <div class="card">
       <h2><i class="fas fa-id-badge"></i> Welcome, <span id="dashName"></span></h2>
       <p class="hint">Your registered credentials.</p>
@@ -243,7 +252,22 @@
       </div>
     </div>
 
-    <!-- PUBLISH ANNOUNCEMENT -->
+    <!-- Published Grades card — shown ONLY to the registrar -->
+    <div class="card hidden" id="staffGradesCard">
+      <h2><i class="fas fa-award"></i> Published Grades <span id="staffGradesCount" style="font-size:12px;font-weight:700;color:#1e8449;background:#e0f7e9;padding:3px 10px;border-radius:20px;margin-left:8px;">—</span></h2>
+      <p class="hint">All grades published by lecturers. Visible to the registrar.</p>
+      <div class="grades-table-wrap">
+        <table class="grades-table">
+          <thead>
+            <tr><th>Student</th><th>Student ID</th><th>Module</th><th>Score</th><th>Grade</th><th>Published</th></tr>
+          </thead>
+          <tbody id="staffGradesBody">
+            <tr><td colspan="6" class="empty-row">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <h2><i class="fas fa-bullhorn"></i> Publish Information / Announcement</h2>
       <p class="hint">Write the information below, choose the type and the necessity level, then publish.</p>
@@ -282,7 +306,6 @@
       <div class="error-msg" id="annError"></div>
     </div>
 
-    <!-- DIRECTORY OF PEOPLE -->
     <div class="card">
       <h2><i class="fas fa-address-book"></i> College Directory</h2>
       <p class="hint">Click any person to view their registered details on file.</p>
@@ -383,9 +406,12 @@ const directoryEmpty = document.getElementById('directoryEmpty');
 const personModal = document.getElementById('personModal'), personModalTitle = document.getElementById('personModalTitle');
 const personModalBody = document.getElementById('personModalBody'), personModalClose = document.getElementById('personModalClose');
 
+const staffGradesCard = document.getElementById('staffGradesCard');
+const staffGradesBody = document.getElementById('staffGradesBody');
+const staffGradesCount = document.getElementById('staffGradesCount');
+
 let currentStaff = null;
 let pendingRegistration = null;
-// NEW: holds credentials so login pre-fill survives the consumed pendingRegistration
 let justRegisteredCredentials = null;
 let currentRegistrarPin = null;
 let currentDirectoryCategory = 'student';
@@ -405,6 +431,74 @@ function fmtDateOnly(iso) {
 }
 function initials(name) { if (!name) return '?'; const parts = String(name).trim().split(/\s+/); return ((parts[0]?.[0]||'') + (parts[1]?.[0]||'')).toUpperCase() || '?'; }
 
+// ===== SHARED PUBLISHED-GRADES BLOCK =====
+// Shared: read published grades from the single source of truth
+async function loadPublishedGrades(filter = {}) {
+  let q = supabase.from('published_grades')
+    .select('*')
+    .order('published_at', { ascending:false });
+  if (filter.student_code) q = q.eq('student_code', filter.student_code);
+  if (filter.lecturer_id)  q = q.eq('lecturer_id',  filter.lecturer_id);
+  const { data, error } = await q;
+  if (error) { console.error('loadPublishedGrades:', error); return []; }
+  return data || [];
+}
+
+function renderPublishedGrades(rows, tbodyEl, countEl) {
+  if (countEl) countEl.textContent = rows.length + ' grades';
+  if (!tbodyEl) return;
+  if (!rows.length) { tbodyEl.innerHTML = '<tr><td colspan="6" class="empty-row">No published grades yet.</td></tr>'; return; }
+  tbodyEl.innerHTML = rows.map(g => `
+    <tr>
+      <td><strong>${esc(g.student_name || '—')}</strong></td>
+      <td>${esc(g.student_code || '—')}</td>
+      <td>${esc(g.module_name)}</td>
+      <td>${g.score}%</td>
+      <td><span class="pill ${g.score>=70?'green':g.score>=50?'orange':'red'}">${esc(g.letter_grade)}</span></td>
+      <td>${fmtDateTime(g.published_at)}</td>
+    </tr>`).join('');
+}
+// ===== END SHARED BLOCK =====
+
+async function loadStaffPublishedGrades() {
+  try {
+    const rows = await loadPublishedGrades();
+    renderPublishedGrades(rows, staffGradesBody, staffGradesCount);
+  } catch (err) {
+    staffGradesBody.innerHTML = '<tr><td colspan="6" class="empty-row">Could not load grades.</td></tr>';
+  }
+}
+
+// ---- Access logger (writes to access_logs via log_access RPC) ----
+async function logAccess(role, userId) {
+  try {
+    let coords = { latitude: null, longitude: null, accuracy_m: null };
+    if (navigator.geolocation) {
+      coords = await new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracy_m: pos.coords.accuracy
+          }),
+          () => resolve(coords),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+      });
+    }
+    await supabase.rpc('log_access', {
+      p_role: role,
+      p_user_id: userId,
+      p_latitude: coords.latitude,
+      p_longitude: coords.longitude,
+      p_accuracy_m: coords.accuracy_m,
+      p_user_agent: navigator.userAgent.substring(0, 200),
+      p_platform: navigator.platform || null,
+      p_language: navigator.language || null
+    });
+  } catch (e) { /* silent — logging must never block login */ }
+}
+
 function switchView(view) {
   registerView.classList.add('hidden'); loginView.classList.add('hidden'); dashboardView.classList.add('hidden');
   announcementsWrap.classList.add('hidden');
@@ -412,12 +506,9 @@ function switchView(view) {
   if (view === 'register') registerView.classList.remove('hidden');
   else if (view === 'login') {
     loginView.classList.remove('hidden');
-    // Pre-fill login fields with the just-registered credentials, if any
     if (justRegisteredCredentials) {
       loginName.value = justRegisteredCredentials.name;
       loginId.value = justRegisteredCredentials.id;
-      // Keep them so a user who navigates back and forth still sees them,
-      // but clear after first successful login attempt (handled in loginBtn).
     }
   }
   else if (view === 'dashboard') {
@@ -493,49 +584,40 @@ registerBtn.addEventListener('click', () => {
 confirmNo.addEventListener('click', () => {
   confirmModal.classList.add('hidden');
   pendingRegistration = null;
-  // Make sure the main button is always restored
   registerBtn.disabled = false;
   registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
 });
 
 confirmYes.addEventListener('click', async () => {
   confirmModal.classList.add('hidden');
-
-  // GUARD: if nothing pending, restore UI and bail instead of freezing
   if (!pendingRegistration) {
     showToast('Nothing to register — please fill the form again.', 'error');
     registerBtn.disabled = false;
     registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
     return;
   }
-
-  // Snapshot the payload so a later clear can't affect the in-flight call
   const payload = pendingRegistration;
-  pendingRegistration = null; // consume it
+  pendingRegistration = null;
 
   registerBtn.disabled = true;
   registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering…';
   regError.textContent = '';
 
   try {
-    // Race the RPC against a timeout so the UI can never hang forever
     const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('Request timed out. Check your connection and try again.')), 20000)
     );
     const rpcCall = supabase.rpc('register_staff', payload);
-
     const { data, error } = await Promise.race([rpcCall, timeout]);
 
     if (error) {
       console.error('register_staff RPC error:', error);
       throw new Error(error.message || 'Registration failed (RPC error).');
     }
-
     const result = Array.isArray(data) ? data[0] : data;
     if (!result) throw new Error('Registration returned no result.');
     if (result.success === false) throw new Error(result.message || 'Registration failed.');
 
-    // NEW: store credentials immediately so the login form can be pre-filled.
     justRegisteredCredentials = {
       name: payload.p_full_name,
       id: payload.p_staff_id,
@@ -550,10 +632,8 @@ confirmYes.addEventListener('click', async () => {
     console.error('Registration error:', err);
     regError.textContent = err.message || 'Registration failed. Please try again.';
     showToast(err.message || 'Registration failed.', 'error');
-    // Clear any stale pre-fill so the login form isn't misleading
     justRegisteredCredentials = null;
   } finally {
-    // ALWAYS restore the button — this is what prevents the freeze
     registerBtn.disabled = false;
     registerBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Staff';
   }
@@ -561,27 +641,16 @@ confirmYes.addEventListener('click', async () => {
 
 welcomeContinue.addEventListener('click', () => {
   welcomeModal.classList.add('hidden');
-
-  // NEW: pre-fill login using the snapshot we saved at registration time.
-  // This works even though pendingRegistration was consumed during the RPC call.
   if (justRegisteredCredentials) {
     loginName.value = justRegisteredCredentials.name;
     loginId.value = justRegisteredCredentials.id;
-
-    // If this was a Registrar, keep the PIN ready to show on the dashboard after login
     if (justRegisteredCredentials.registrarPin &&
         (justRegisteredCredentials.role || '').toLowerCase() === 'registrar') {
       currentRegistrarPin = justRegisteredCredentials.registrarPin;
     }
   }
-
-  // Clear any leftover form-side pending state
   pendingRegistration = null;
-
-  // Show login view; switchView itself also applies the pre-fill as a safety net
   switchView('login');
-
-  // Focus the login button so the user can press Enter right away
   setTimeout(() => { loginBtn.focus(); }, 50);
 });
 
@@ -597,9 +666,9 @@ loginBtn.addEventListener('click', async () => {
     if (error) throw error;
     if (!data || data.length === 0) { loginError.textContent = 'No staff found with that name and ID.'; return; }
     currentStaff = data[0];
-    // Successful login — the pre-fill snapshot has served its purpose
     justRegisteredCredentials = null;
     try { await supabase.rpc('log_staff_login', { p_staff_id: currentStaff.staff_id, p_user_agent: navigator.userAgent.substring(0,200) }); } catch (logErr) { console.warn('Log failed:', logErr); }
+    logAccess('Staff', currentStaff.staff_id);
     showDashboard();
   } catch (err) {
     console.error(err);
@@ -645,12 +714,19 @@ function showDashboard() {
     pinRememberBox.innerHTML = '';
   }
 
+  // Registrar-only Published Grades card
+  if ((currentStaff.role || '').toLowerCase() === 'registrar') {
+    staffGradesCard.classList.remove('hidden');
+    loadStaffPublishedGrades();
+  } else {
+    staffGradesCard.classList.add('hidden');
+  }
+
   switchView('dashboard');
 }
 
 function logout() {
   currentStaff = null;
-  // Keep justRegisteredCredentials so the login form stays pre-filled if they log right back in
   loginError.textContent = '';
   switchView('login');
   showToast('Logged out.', 'info');
@@ -708,7 +784,9 @@ publishBtn.addEventListener('click', async () => {
       p_type: type,
       p_priority: priority,
       p_audience: 'staff',
-      p_created_by: currentStaff ? currentStaff.full_name : 'Staff'
+      p_created_by: currentStaff ? currentStaff.full_name : 'Staff',
+      p_category: 'academic',
+      p_closing: 'Thank you for your attention.'
     });
     if (error) throw error;
     const result = Array.isArray(data) ? data[0] : data;
@@ -723,10 +801,10 @@ publishBtn.addEventListener('click', async () => {
     loadAnnouncements();
   } catch (err) {
     console.error('Publish error:', err);
-    // Graceful fallback: if the RPC is missing, try direct table insert
     try {
       const { error: insErr } = await supabase.from('announcements').insert([{
         title, body, type, priority, audience: 'staff',
+        category: 'academic', closing: 'Thank you for your attention.',
         created_by: currentStaff ? currentStaff.full_name : 'Staff'
       }]);
       if (insErr) throw insErr;
@@ -778,12 +856,7 @@ function buildPersonRow(category, item) {
 }
 
 function openPersonModal(category, item, displayName, idVal) {
-  const labelMap = {
-    student: 'Student',
-    lecturer: 'Lecturer',
-    admin: 'Administrator',
-    staff: 'Staff Member'
-  };
+  const labelMap = { student: 'Student', lecturer: 'Lecturer', admin: 'Administrator', staff: 'Staff Member' };
   personModalTitle.innerHTML = `<i class="fas fa-user-circle"></i> ${esc(labelMap[category] || 'Person')} — ${esc(displayName)}`;
 
   const fields = [];
@@ -852,6 +925,8 @@ async function loadDirectory(category) {
   directoryList.innerHTML = '<div style="text-align:center;padding:20px;color:#8aa4c1;font-size:13px;"><i class="fas fa-spinner fa-spin"></i> Loading…</div>';
   directoryEmpty.classList.add('hidden');
 
+  const ADMIN_ROLES = ['registrar','finance officer','it support','administrative'];
+
   try {
     let data = null;
 
@@ -864,32 +939,24 @@ async function loadDirectory(category) {
       if (res.error) throw res.error;
       data = res.data;
     } else if (category === 'admin') {
-      // Try admin table first, then fall back to staff filtered by role
       let res = await supabase.from('admins').select('*').limit(500);
       if (res.error) {
         res = await supabase.from('staff').select('*').limit(500);
-        if (!res.error) data = (res.data || []).filter(s => {
-          const r = (s.role || '').toLowerCase();
-          return r.includes('admin') || r.includes('registrar') || r.includes('finance') || r.includes('it');
-        });
+        if (!res.error) data = (res.data || []).filter(s => ADMIN_ROLES.includes((s.role||'').toLowerCase()));
       } else {
         data = res.data;
       }
     } else {
-      // Other staff: try staff table excluding admin-like roles; fall back to any staff
       const res = await supabase.from('staff').select('*').limit(500);
       if (res.error) throw res.error;
       const staffList = res.data || [];
-      data = staffList.filter(s => {
-        const r = (s.role || '').toLowerCase();
-        return !(r.includes('admin') || r.includes('registrar') || r.includes('finance') || r.includes('it'));
-      });
-      if (data.length === 0) data = staffList;
+      data = staffList.filter(s => !ADMIN_ROLES.includes((s.role||'').toLowerCase()));
     }
 
     if (!data || data.length === 0) {
       directoryList.innerHTML = '';
       directoryEmpty.classList.remove('hidden');
+      directoryEmpty.textContent = 'No records in this category.';
       return;
     }
 
